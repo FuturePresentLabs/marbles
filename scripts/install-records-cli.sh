@@ -15,8 +15,11 @@
 # It does not install `soil-command`; that binary belongs to Soil. Pass
 # --soil-command if it is not already on PATH.
 #
-#   scripts/install-records-cli.sh --records-book personal/avery/marbles
-#   scripts/install-records-cli.sh --dry-run
+#   scripts/install-records-cli.sh
+#   scripts/install-records-cli.sh --records-book personal/avery/marbles --dry-run
+#
+# Without --records-book the shim resolves the book from the authorized Desktop
+# registry at call time. It never falls back to a global Personal book.
 set -eu
 
 REPO=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -45,18 +48,10 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-if [ -z "$BOOK" ]; then
-    # Seed from the binding Mush already uses, so the two cannot disagree by
-    # accident. A file is read, not guessed at: if it is absent, ask.
-    MUSH_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/fungos/mush/config.toml
-    if [ -r "$MUSH_CONFIG" ]; then
-        BOOK=$(sed -n 's/^[[:space:]]*records_book[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$MUSH_CONFIG" | head -n 1)
-    fi
-fi
-if [ -z "$BOOK" ]; then
-    echo "no records book: pass --records-book (for example personal/\$USER/marbles)" >&2
-    exit 2
-fi
+# An explicit --records-book is an intentional binding. Otherwise leave the
+# policy blank and let the Desktop resolver decide per invocation. Do not seed
+# from a global Mush records_book: that is the implicit Personal fallback this
+# command must not have.
 
 if [ -z "$SOIL_COMMAND" ]; then
     SOIL_COMMAND=$(command -v soil-command 2>/dev/null || true)
@@ -86,6 +81,11 @@ WASM=$REPO/target/wasm32-wasip2/release/mb.wasm
 echo "installing the mb command package into $COMMAND_ROOT/mb"
 run mkdir -p "$COMMAND_ROOT/mb"
 run cp "$WASM" "$COMMAND_ROOT/mb/module.wasm"
+
+RESOLVER="$COMMAND_ROOT/mb/resolve-records-book.sh"
+echo "installing the Desktop book resolver to $RESOLVER"
+run cp "$REPO/scripts/resolve-records-book.sh" "$RESOLVER"
+run chmod 755 "$RESOLVER"
 
 # The package manifest the command registry reads.
 VERSION=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$REPO/Cargo.toml" | head -n 1)
@@ -123,13 +123,26 @@ else
     mkdir -p "$(dirname "$POLICY")"
     sed -e "s|@RECORDS_ROOT@|$RECORDS_ROOT|" \
         -e "s|@RECORDS_BOOK@|$BOOK|" \
-        -e "s|@RECORDS_COLLECTION@|$COLLECTION|" > "$POLICY" <<'POLICY'
+        -e "s|@RECORDS_COLLECTION@|$COLLECTION|" \
+        -e "s|@RESOLVER@|$RESOLVER|" > "$POLICY" <<'POLICY'
 # Written by marbles scripts/install-records-cli.sh; read by the shim that
 # `soil-command shims` generates for this command. The environment overrides
 # any of the RECORDS_* values below.
 RECORDS_ROOT="@RECORDS_ROOT@"
 RECORDS_BOOK="@RECORDS_BOOK@"
 RECORDS_COLLECTION="@RECORDS_COLLECTION@"
+RESOLVER="@RESOLVER@"
+# An explicit book wins. Otherwise resolve from the authorized Desktop/project
+# binding in the existing Desktop registry. If that is ambiguous or absent, fail
+# closed rather than opening the global Personal book.
+if [ -z "${FUNGOS_RECORDS_BOOK:-${RECORDS_BOOK:-}}" ]; then
+    RECORDS_BOOK=$("$RESOLVER") || {
+        echo "mb: no unambiguous authorized records book for $PWD" >&2
+        echo "mb: set FUNGOS_RECORDS_BOOK for intentional Personal or unmapped work" >&2
+        exit 1
+    }
+    export RECORDS_BOOK
+fi
 # Optional: a soil-sdk-unibus client config. When set, `mb` publishes its
 # outbox after each successful write; without it the queue stays durable and
 # `mb` still works.
@@ -181,5 +194,9 @@ else
 fi
 
 echo
-echo "done. mb now runs the soil:records store at $RECORDS_ROOT, book $BOOK."
+if [ -n "$BOOK" ]; then
+    echo "done. mb now runs the soil:records store at $RECORDS_ROOT, pinned to $BOOK."
+else
+    echo "done. mb now runs the soil:records store at $RECORDS_ROOT and resolves the book from the authorized Desktop."
+fi
 printf 'the native binary is still `marbles` for the host-owned operations: init, setup, import-bd, backup, and store/remote/remotes.\n'
