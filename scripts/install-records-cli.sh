@@ -194,5 +194,9 @@ else
 fi
 
 echo
-echo "done. mb now runs the soil:records store at $RECORDS_ROOT, book $BOOK."
+if [ -n "$BOOK" ]; then
+    echo "done. mb now runs the soil:records store at $RECORDS_ROOT, pinned to $BOOK."
+else
+    echo "done. mb now runs the soil:records store at $RECORDS_ROOT and resolves the book from the authorized Desktop."
+fi
 printf 'the native binary is still `marbles` for the host-owned operations: init, setup, import-bd, backup, and store/remote/remotes.\n'
