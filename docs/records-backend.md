@@ -32,7 +32,7 @@ zsh / mush  ->  mb (host shim)  ->  soil-command  ->  [ wasm mb ]
                                        +-- RecordsBookHost ----+
                                                                |
                                              ~/.local/share/fungos/records
-                                                book personal/<you>/marbles
+                                                book <authorized Desktop book>
 ```
 
 Nothing in that path is Marbles-specific except the collection name. The host
@@ -41,16 +41,24 @@ names the records root and book; the Spore names only `marbles` and its schemas.
 ## Installing the records CLI
 
 ```sh
-scripts/install-records-cli.sh                    # book seeded from Mush's config
+scripts/install-records-cli.sh                    # resolve from the Desktop registry
 scripts/install-records-cli.sh --records-book personal/avery/marbles
 ```
 
 That builds `mb.wasm` for `wasm32-wasip2`, installs it as the `mb` command
 package under `~/.local/share/fungos/commands/mb`, writes the command policy to
-`~/.config/fungos/commands/mb.env`, and asks `soil-command shims` to generate
-`mb`. It needs a `soil-command` on `PATH` (or `--soil-command`) that has
-`shims` — Soil `c540c27` or later — because the shim is Soil's: the policy says
-which book and collection to bind, and which variables the command may see.
+`~/.config/fungos/commands/mb.env`, installs the Desktop book resolver beside
+the package, and asks `soil-command shims` to generate `mb`. It needs a
+`soil-command` on `PATH` (or `--soil-command`) that has `shims` — Soil
+`c540c27` or later — because the shim is Soil's: the policy says which book and
+collection to bind, and which variables the command may see.
+
+Without `--records-book`, the policy resolves at invocation time from the
+existing Desktop registry: the working directory must belong to exactly one
+Desktop project row, or `mush origin` must resolve a Desktop mount/root, and
+that Desktop must declare `marbles_book`. Explicit `FUNGOS_RECORDS_BOOK` or
+`RECORDS_BOOK` wins for intentional Personal or unmapped work. Ambiguous or
+unowned work fails closed; there is no global Personal fallback.
 
 Reverting is one line: `ln -sf marbles ~/.local/bin/mb` — but the native binary no
 longer has `mb`'s command set, so only do that to get the old local store back.
