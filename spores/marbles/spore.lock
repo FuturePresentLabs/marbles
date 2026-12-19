@@ -1,0 +1,6 @@
+spore-lock 1
+spore dev.fungos.marbles
+version 0.1.0
+file 771cd1f28a45e85d8d991f3f64249f95667c7fc3c2cc7f775f7ef738b2b8a2ee 631032 module.wasm
+file d70605ca7e7915e09f4d015d62750a6481a939eb067f69eb671f86b221326bc0 738 spore.soil
+digest 46245a1b726e5bdf126aeebb35e92658d545df5a72e35178bad030630ee5877c
