@@ -26,3 +26,11 @@ surfaces = ["native"]
 "wasi:clocks" = "leases and timestamps"
 "wasi:io" = "stdio and streams"
 "wasi:random" = "runtime identifiers"
+
+[presentation]
+badge = "M"
+color = "#e35d6a"
+
+[catalog]
+categories = ["productivity", "developer-tools"]
+keywords = ["marbles", "tasks", "issues", "mcp", "records"]
