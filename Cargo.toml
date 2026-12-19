@@ -24,6 +24,7 @@ soil-sdk-records = { git = "https://github.com/mycelium-linux/soil.git", rev = "
 # Publishing after the write is the Spore's job, not the records host's: the
 # host links both interfaces, and the command composes them.
 soil-sdk-unibus = { git = "https://github.com/mycelium-linux/soil.git", rev = "fc010d45218826b6cf980a352b526c48e0691d45", optional = true }
+wit-bindgen = "0.57.1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 base64      = "0.22"
@@ -38,11 +39,16 @@ name = "mb"
 path = "src/bin/mb.rs"
 required-features = ["soil"]
 
+[[bin]]
+name = "mb-provider"
+path = "src/bin/mb_provider.rs"
+required-features = ["soil"]
+
 [dev-dependencies]
 tempfile = "3"
 
 [lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
