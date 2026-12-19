@@ -1,0 +1,113 @@
+package soil:records@0.1.0;
+
+interface records {
+  record key {
+    collection: string,
+    id: string,
+  }
+
+  enum error {
+    denied,
+    not-found,
+    over-budget,
+    invalid,
+    stale,
+    io,
+    unsupported,
+  }
+
+  record packed-page {
+    entries: list<u8>,
+    next: option<string>,
+  }
+
+  record version {
+    revision: u64,
+    origin: string,
+  }
+
+  record entry {
+    key: key,
+    schema: string,
+    revision: u64,
+    updated-at-ms: u64,
+    origin: string,
+    deleted: bool,
+    body: list<u8>,
+  }
+
+  record cas-result {
+    applied: bool,
+    entry: entry,
+  }
+
+  record page {
+    entries: list<entry>,
+    next: option<string>,
+  }
+
+  record apply-result {
+    applied: u32,
+    skipped: u32,
+  }
+
+  enum filter-op {
+    eq,
+    prefix,
+    contains,
+    exists,
+    lt,
+    lte,
+    gt,
+    gte,
+  }
+
+  record filter {
+    field: string,
+    op: filter-op,
+    value: option<string>,
+  }
+
+  record query-spec {
+    collection: string,
+    prefix: option<string>,
+    filters: list<filter>,
+    fields: list<string>,
+    cursor: option<string>,
+    limit: u32,
+  }
+
+  record aggregate-spec {
+    collection: string,
+    prefix: option<string>,
+    filters: list<filter>,
+    group-by: list<string>,
+    bucket-field: option<string>,
+    bucket-seconds: u32,
+  }
+
+  record aggregate-group {
+    values: list<string>,
+    count: u64,
+  }
+
+  get: func(key: key) -> result<entry, error>;
+
+  scan: func(collection: string, cursor: option<string>, limit: u32) -> result<page, error>;
+
+  query: func(spec: query-spec) -> result<page, error>;
+
+  aggregate: func(collection: string, spec: aggregate-spec) -> result<list<aggregate-group>, error>;
+
+  scan-packed: func(collection: string, cursor: option<string>, limit: u32) -> result<packed-page, error>;
+
+  upsert: func(entry: entry) -> result<entry, error>;
+
+  compare-and-swap: func(key: key, expected: option<version>, entry: entry) -> result<cas-result, error>;
+
+  delete: func(key: key) -> result<_, error>;
+
+  changes: func(since: option<string>, limit: u32) -> result<page, error>;
+
+  apply: func(entries: list<entry>) -> result<apply-result, error>;
+}

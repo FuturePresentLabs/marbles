@@ -1,0 +1,178 @@
+package marbles:tasks@0.1.0;
+
+/// Marbles task surface exported directly from the installed Spore component.
+interface tasks {
+  /// List bounded Marbles tasks with explicit store-wide/project scope, cursor, ready/blocked/status/type/assignee/label/text filters, and exact lineage. Never claims a store-wide total it did not fetch.
+  /// @mcp.tool tasks_list
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-list
+  /// @mcp.effect read
+  /// @mcp.scope mcp:read
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"project":{"type":"string"},"ready":{"type":"boolean"},"blocked":{"type":"boolean"},"all":{"type":"boolean"},"status":{"type":"string"},"issue_type":{"type":"string"},"type":{"type":"string"},"assignee":{"type":"string"},"label":{"type":"string"},"query":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":50},"cursor":{"type":"string"}}}
+  tasks-list: func(request: string) -> result<string, string>;
+
+  /// Inspect one Marbles task, its dependencies, evidence, and current revision in the selected Desktop lineage. The other lineage is probed only with explicit allow_other_lineage, and is labelled split_lineage.
+  /// @mcp.tool tasks_get
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-get
+  /// @mcp.effect read
+  /// @mcp.scope mcp:read
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"task_id":{"type":"string"},"allow_other_lineage":{"type":"boolean"}},"required":["task_id"]}
+  tasks-get: func(request: string) -> result<string, string>;
+
+  /// Read one goal/objective tree with progress. Hierarchy is project-local; cross-project blockers are dependency edges.
+  /// @mcp.tool tasks_objective
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-objective
+  /// @mcp.effect read
+  /// @mcp.scope mcp:read
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"goal_id":{"type":"string"}},"required":["goal_id"]}
+  tasks-objective: func(request: string) -> result<string, string>;
+
+  /// Create one typed canonical Marbles task. Requires explicit task write scope. Supply task_id or idempotency_key for replay-safe creation; dry_run returns the proposal without writing. This tool cannot submit a generic prompt or dispatch an agent.
+  /// @mcp.tool tasks_create
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-create
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","additionalProperties":false,"properties":{"desktop":{"type":"string","minLength":1,"maxLength":80,"description":"Authorized Desktop id; omit only when the principal has a configured default."},"project":{"type":"string","minLength":1,"maxLength":200,"description":"Marbles project slug inside the caller's existing task-write scope."},"title":{"type":"string","minLength":1,"maxLength":512,"description":"Bounded task title."},"description":{"type":"string","maxLength":32768,"description":"Bounded task description; no credential or prompt content."},"issue_type":{"type":"string","minLength":1,"maxLength":40,"description":"Canonical Marbles issue type, e.g. task, bug, feature, epic, decision or goal."},"priority":{"type":"integer","minimum":0,"maximum":4,"description":"Marbles priority; 0 is highest."},"labels":{"oneOf":[{"type":"array","maxItems":32,"items":{"type":"string","minLength":1,"maxLength":64}},{"type":"string","maxLength":1024}],"description":"Labels as a bounded array or comma-separated string."},"parent":{"type":"string","maxLength":200,"description":"Optional parent task id in the same project."},"external_ref":{"type":"string","maxLength":512,"description":"Optional external reference."},"available_at":{"type":"integer","minimum":0,"description":"Optional Unix availability time."},"metadata":{"type":"object","description":"Optional bounded metadata object."},"task_id":{"type":"string","minLength":1,"maxLength":200,"pattern":"^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,199}$","description":"Explicit canonical task id; omit to derive one from idempotency_key."},"idempotency_key":{"type":"string","minLength":1,"maxLength":200,"description":"Stable retry key; the connector derives a deterministic task id and replays the same result."},"dry_run":{"type":"boolean","description":"Return the proposal only; no Marbles write."},"request_id":{"type":"string","maxLength":200,"description":"Optional correlation id for audit."}},"required":["project","title"]}
+  tasks-create: func(request: string) -> result<string, string>;
+
+  /// Update priority/status/title/description/metadata with revision CAS. Requires the current revision; a stale revision is refused, not overwritten.
+  /// @mcp.tool tasks_update
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-update
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"task_id":{"type":"string"},"expect_revision":{"type":"integer","minimum":0},"title":{"type":"string"},"description":{"type":"string"},"append_notes":{"type":"string"},"status":{"type":"string","enum":["open","in_progress","review","blocked","deferred","closed"]},"priority":{"type":"integer","minimum":0,"maximum":4},"metadata":{"type":"object"},"idempotency_key":{"type":"string"},"dry_run":{"type":"boolean"}},"required":["task_id"]}
+  tasks-update: func(request: string) -> result<string, string>;
+
+  /// Add or remove a dependency edge with cycle validation. The child must be in write scope; cross-project parents are allowed as edges.
+  /// @mcp.tool tasks_dependency
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-dependency
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent false
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"action":{"type":"string","enum":["add","remove"]},"child":{"type":"string"},"parent":{"type":"string"},"dry_run":{"type":"boolean"}},"required":["action","child","parent"]}
+  tasks-dependency: func(request: string) -> result<string, string>;
+
+  /// Claim, touch, or release a task. Claims are compare-and-set; a live foreign claim is refused.
+  /// @mcp.tool tasks_claim
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-claim
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent false
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"task_id":{"type":"string"},"action":{"type":"string","enum":["claim","touch","release"]},"assignee":{"type":"string"},"human":{"type":"boolean"},"ttl_seconds":{"type":"integer"},"dry_run":{"type":"boolean"}},"required":["task_id"]}
+  tasks-claim: func(request: string) -> result<string, string>;
+
+  /// Typed dry-run proposal. Validates and diffs one operation or up to 20 routine operations without writing; sensitive ops are refused.
+  /// @mcp.tool tasks_propose
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-propose
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent false
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"operations":{"type":"array","maxItems":20,"items":{"type":"object"}},"operation":{"type":"object"}}}
+  tasks-propose: func(request: string) -> result<string, string>;
+
+  /// Preview a bounded bulk grooming plan (default dry_run) and apply only routine ops with confirm:true. Sensitive close/merge/migration ops are rejected; no broad grant.
+  /// @mcp.tool tasks_bulk
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-bulk
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent false
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"operations":{"type":"array","maxItems":20,"items":{"type":"object"}},"dry_run":{"type":"boolean"},"confirm":{"type":"boolean"},"idempotency_key":{"type":"string"}},"required":["operations"]}
+  tasks-bulk: func(request: string) -> result<string, string>;
+
+  /// Sensitive: close one task with PR/commit or explicit acknowledgement. Separate sensitive grant and explicit approval are required.
+  /// @mcp.tool tasks_close
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-close
+  /// @mcp.effect sensitive
+  /// @mcp.scope mcp:tasks:sensitive
+  /// @mcp.sensitive true
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"task_id":{"type":"string"},"pr":{"type":"string"},"commit":{"type":"string"},"ack":{"type":"string"},"reason":{"type":"string"},"confirm":{"type":"boolean"},"approval":{"type":"object","properties":{"reason":{"type":"string"},"approver":{"type":"string"}},"required":["reason","approver"]}},"required":["task_id","confirm","approval"]}
+  tasks-close: func(request: string) -> result<string, string>;
+
+  /// Export the Marbles command manifest: operations, scope, CAS/idempotency, and read/routine/sensitive authority. Gateway discovery only; it grants nothing.
+  /// @mcp.tool tasks_manifest
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-manifest
+  /// @mcp.effect read
+  /// @mcp.scope mcp:read
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{}}
+  tasks-manifest: func(request: string) -> result<string, string>;
+
+  /// Exact authorized Marbles project/status counts and backlog rollup from existing mb stats/portfolio commands. Read-only; preserves project ACLs and never invents totals.
+  /// @mcp.tool tasks_stats
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-stats
+  /// @mcp.effect read
+  /// @mcp.scope mcp:read
+  /// @mcp.sensitive false
+  /// @mcp.idempotent true
+  /// @mcp.consent {"resource":"tasks","operation":"*","access":"read"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"}}}
+  tasks-stats: func(request: string) -> result<string, string>;
+
+  /// Native revision-safe task move within one Desktop: change project and/or parent while preserving the canonical task id, history, evidence and dependency edges. Dry-run previews the diff without writing. Cross-Desktop moves are refused.
+  /// @mcp.tool tasks_move
+  /// @mcp.family tasks
+  /// @mcp.interface tasks
+  /// @mcp.function tasks-move
+  /// @mcp.effect write
+  /// @mcp.scope mcp:tasks:write
+  /// @mcp.sensitive false
+  /// @mcp.idempotent false
+  /// @mcp.consent {"resource":"tasks","operation":"move","access":"write"}
+  /// @mcp.input {"type":"object","properties":{"desktop":{"type":"string"},"source_desktop":{"type":"string"},"target_desktop":{"type":"string"},"to_desktop":{"type":"string"},"from_desktop":{"type":"string"},"task_id":{"type":"string"},"id":{"type":"string"},"to_project":{"type":"string"},"project":{"type":"string"},"to_parent":{"type":["string","null"]},"parent":{"type":["string","null"]},"clear_parent":{"type":"boolean"},"expect_revision":{"type":"integer","minimum":0},"expected_revision":{"type":"integer","minimum":0},"dry_run":{"type":"boolean"},"idempotency_key":{"type":"string"},"operations":{"type":"array","maxItems":20,"items":{"type":"object"}},"confirm":{"type":"boolean"},"request_id":{"type":"string"}}}
+  tasks-move: func(request: string) -> result<string, string>;
+
+}
+
+world provider {
+  export tasks;
+}

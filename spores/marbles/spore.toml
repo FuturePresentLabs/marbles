@@ -1,0 +1,36 @@
+schema = 1
+
+[spore]
+id = "dev.fungos.marbles"
+name = "marbles"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Records-backed Marbles tasks provider exporting marbles:tasks/tasks@0.1.0"
+description = "Installed Spore exporting marbles:tasks/tasks@0.1.0 over soil:records. loam-mcp projects its WIT exports automatically as the tasks_* MCP tools."
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "native"
+surfaces = ["native"]
+
+[grants]
+"soil:records" = "issues, projects, dependencies, and event records"
+"soil:time" = "leases and timestamps"
+"wasi:cli" = "runtime stdio and environment"
+"wasi:clocks" = "leases and timestamps"
+"wasi:io" = "stdio and streams"
+"wasi:random" = "runtime identifiers"
+
+[presentation]
+badge = "M"
+color = "#e35d6a"
+
+[catalog]
+categories = ["productivity", "developer-tools"]
+keywords = ["marbles", "tasks", "issues", "mcp", "records"]

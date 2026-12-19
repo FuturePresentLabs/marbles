@@ -1,0 +1,259 @@
+{
+  "authority": {
+    "note": "the gateway and connector enforce these; the manifest describes them and cannot grant them",
+    "read": [
+      "mcp:read"
+    ],
+    "routine_write": [
+      "mcp:tasks:write"
+    ],
+    "sensitive": [
+      "mcp:tasks:sensitive"
+    ]
+  },
+  "command": "mb",
+  "concurrency": {
+    "cas": "`update --expect-revision N` fails with a revision conflict instead of overwriting",
+    "claim": "claim is compare-and-set on (assignee, expires_at); a live foreign claim is refused",
+    "revision": "append-only per record; `revision ID` returns the current revision",
+    "writer": "single-writer book"
+  },
+  "idempotency": {
+    "create": "`create --id ID` refuses a duplicate id; a connector may derive a stable id",
+    "reads": "idempotent",
+    "update": "conditional on `--expect-revision` when supplied"
+  },
+  "lineage": "records",
+  "manifest_version": 1,
+  "operations": [
+    {
+      "args": [
+        "--all",
+        "--id",
+        "--limit",
+        "--project"
+      ],
+      "mode": "read",
+      "name": "list",
+      "result": "array of issues"
+    },
+    {
+      "args": [
+        "--project",
+        "--limit"
+      ],
+      "mode": "read",
+      "name": "ready",
+      "result": "array of ready issues"
+    },
+    {
+      "args": [
+        "--query",
+        "--project",
+        "--status",
+        "--type",
+        "--assignee",
+        "--label",
+        "--ready",
+        "--blocked",
+        "--all",
+        "--limit"
+      ],
+      "mode": "read",
+      "name": "search",
+      "result": "array of matching issues, bounded by --limit"
+    },
+    {
+      "args": [
+        "ID"
+      ],
+      "mode": "read",
+      "name": "show",
+      "result": "one-element array of issues, including dependencies and evidence"
+    },
+    {
+      "args": [
+        "ID"
+      ],
+      "mode": "read",
+      "name": "revision",
+      "result": "{id, revision, origin}"
+    },
+    {
+      "args": [
+        "ID"
+      ],
+      "mode": "read",
+      "name": "history",
+      "result": "append-only audit history"
+    },
+    {
+      "args": [
+        "list",
+        "show ID"
+      ],
+      "mode": "read",
+      "name": "goal",
+      "result": "goal tree and progress; the objective view"
+    },
+    {
+      "args": [
+        "list",
+        "show",
+        "verified",
+        "gaps",
+        "stale",
+        "pilot-blockers",
+        "baseline"
+      ],
+      "mode": "read",
+      "name": "capability",
+      "result": "capability views with revision-bound evidence"
+    },
+    {
+      "args": [
+        "TITLE",
+        "--id",
+        "--project",
+        "--type",
+        "--priority",
+        "--parent",
+        "--label",
+        "--external-ref",
+        "--metadata"
+      ],
+      "idempotent": "stable --id",
+      "mode": "routine_write",
+      "name": "create",
+      "validation": "project required; title non-empty; priority integer; parent must be in the same project"
+    },
+    {
+      "args": [
+        "ID",
+        "--title",
+        "--description",
+        "--status",
+        "--priority",
+        "--append-notes",
+        "--metadata",
+        "--set-metadata",
+        "--expect-revision"
+      ],
+      "cas": "--expect-revision",
+      "mode": "routine_write",
+      "name": "update",
+      "validation": "status is one of open|in_progress|review|blocked|deferred|closed; priority is an integer"
+    },
+    {
+      "args": [
+        "add|rm CHILD PARENT"
+      ],
+      "mode": "routine_write",
+      "name": "dep",
+      "validation": "both issues exist; self and reachability cycles are refused"
+    },
+    {
+      "args": [
+        "ID",
+        "--as",
+        "--human",
+        "--ttl"
+      ],
+      "mode": "routine_write",
+      "name": "claim",
+      "validation": "a live foreign claim is refused"
+    },
+    {
+      "args": [
+        "ID",
+        "--as"
+      ],
+      "mode": "routine_write",
+      "name": "touch",
+      "validation": "only the recorded holder may renew"
+    },
+    {
+      "args": [
+        "ID",
+        "--as"
+      ],
+      "mode": "routine_write",
+      "name": "release",
+      "validation": "releases the caller's claim"
+    },
+    {
+      "args": [
+        "ID",
+        "--pr",
+        "--commit"
+      ],
+      "mode": "routine_write",
+      "name": "review",
+      "validation": "moves to review; does not close"
+    },
+    {
+      "args": [
+        "add|rm ID LABEL"
+      ],
+      "mode": "routine_write",
+      "name": "label",
+      "result": "label membership"
+    },
+    {
+      "args": [
+        "ID",
+        "--pr",
+        "--commit",
+        "--ack",
+        "--reason"
+      ],
+      "mode": "sensitive",
+      "name": "close",
+      "validation": "requires merge evidence or an explicit acknowledgement; never a silent close"
+    },
+    {
+      "args": [
+        "ID",
+        "--with ID"
+      ],
+      "mode": "sensitive",
+      "name": "supersede",
+      "validation": "retains the superseded record and names the replacement"
+    },
+    {
+      "args": [
+        "SLUG"
+      ],
+      "mode": "sensitive",
+      "name": "project rm",
+      "validation": "cascades tombstones; requires explicit approval"
+    },
+    {
+      "args": [
+        "ID",
+        "--to-project",
+        "--parent",
+        "--clear-parent",
+        "--expect-revision",
+        "--dry-run",
+        "--bulk"
+      ],
+      "cas": "--expect-revision",
+      "idempotent": "moving to the current project/parent is a no-op; --expect-revision refuses stale writes",
+      "mode": "routine_write",
+      "name": "move",
+      "result": "move diff with id, before/after project+parent+revision, changes; --bulk returns per-item results and rolls back on failure",
+      "validation": "source and destination must exist; parent must be in destination project; self and hierarchy cycles refused; dry-run writes nothing"
+    }
+  ],
+  "schema": "marbles.command-manifest/1",
+  "scope": {
+    "actor": "MARBLES_ACTOR or --actor",
+    "book": "selected by the host policy, never by the caller",
+    "project": "optional; absent means every project in the book",
+    "project_is_identity": false,
+    "store_wide_default": true,
+    "transport": "soil:records through the host command shim"
+  },
+  "version": "0.1.0"
+}
